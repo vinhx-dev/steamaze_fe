@@ -722,3 +722,34 @@ $font-game: var(--font-game, "Baloo 2"), "Baloo 2", cursive, system-ui, sans-ser
     }
   }
 }
+
+// Nút "Tăng thêm xu": desktop hiện chữ + icon xu, mobile chỉ hiện dấu + và icon xu
+.lessons-top-hud {
+  &__earn {
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  &__earn-text {
+    font-family: $font-game;
+    font-weight: 800;
+    color: #ffb340;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+
+  &__earn-plus {
+    display: none;
+    font-weight: 900;
+    font-size: 1.2em;
+    line-height: 1;
+    color: #ffb340;
+  }
+}
+
+@media (max-width: 768px) {
+  .lessons-top-hud {
+    &__earn { gap: 2px; font-size: 13px; }
+    &__earn-text { display: none; }
+    &__earn-plus { display: inline; }
+  }
+}

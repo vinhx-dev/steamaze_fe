@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { GiftOutlined, ShareAltOutlined } from "@ant-design/icons";
 import { useAuth } from "@/modules/auth";
 import { DailyRewardModal, ReferralModal } from "@/modules/rewards";
+import { CoinIcon } from "@/components/ui";
+import { EarnCoinsModal } from "./earn-coins-modal";
 import "./lessons-top-hud.scss";
 
 
@@ -96,6 +98,7 @@ export function LessonsTopHud() {
 
   const [isDailyRewardOpen, setIsDailyRewardOpen] = useState(false);
   const [isReferralOpen, setIsReferralOpen] = useState(false);
+  const [isEarnCoinsOpen, setIsEarnCoinsOpen] = useState(false);
   const autoCheckedRef = useRef(false);
 
   // Lần đầu vào trang trong ngày: tự động hiện bảng nhận xu nếu chưa tắt
@@ -171,6 +174,22 @@ export function LessonsTopHud() {
             title="Mã giới thiệu"
           >
             <ShareAltOutlined className="lessons-top-hud__referral-icon" />
+          </button>
+        )}
+
+        {/* Tăng thêm xu: desktop hiện chữ, mobile hiện dấu + và icon xu */}
+        {user && (
+          <button
+            type="button"
+            className="lessons-top-hud__streak lessons-top-hud__referral lessons-top-hud__earn"
+            onClick={() => setIsEarnCoinsOpen(true)}
+            aria-haspopup="dialog"
+            aria-label="Tăng thêm xu"
+            title="Tăng thêm xu"
+          >
+            <span className="lessons-top-hud__earn-plus" aria-hidden="true">+</span>
+            <CoinIcon className="lessons-top-hud__earn-coin" size="1.2em" />
+            <span className="lessons-top-hud__earn-text">Tăng thêm xu</span>
           </button>
         )}
 
@@ -359,6 +378,8 @@ export function LessonsTopHud() {
       isOpen={isDailyRewardOpen}
       onClose={() => setIsDailyRewardOpen(false)}
     />
+
+    <EarnCoinsModal open={isEarnCoinsOpen} onClose={() => setIsEarnCoinsOpen(false)} />
 
     {isReferralOpen && <ReferralModal onClose={() => setIsReferralOpen(false)} />}
   </>
