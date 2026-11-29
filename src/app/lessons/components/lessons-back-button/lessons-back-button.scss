@@ -184,3 +184,44 @@ $font-game: var(--font-game, "Baloo 2"), "Baloo 2", cursive, system-ui, sans-ser
     }
   }
 }
+
+// =============================================================
+// MOBILE: CHỈ HIỆN ICON, ẨN CHỮ "QUAY LẠI".
+// Kích thước và vị trí khớp với các ô bên phải (lessons-top-hud):
+// - Điện thoại xoay ngang (rộng > 640px): ô cao 42px, cách trên 12px
+// - Màn hình <= 640px: ô cao 32px, cách trên 8px
+// =============================================================
+@media (max-height: 520px) and (orientation: landscape), (max-height: 480px), (max-width: 640px) {
+  .lessons-back-btn {
+    top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-width: 2px !important;
+    border-radius: 12px !important;
+
+    &__text {
+      display: none;
+    }
+
+    &__icon {
+      width: 18px !important;
+      height: 18px !important;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .lessons-back-btn {
+    top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+
+    &__icon {
+      width: 15px !important;
+      height: 15px !important;
+    }
+  }
+}
