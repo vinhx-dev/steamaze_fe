@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,8 @@ import { EarnCoinsModal } from "./earn-coins-modal";
 import "./lessons-top-hud.scss";
 
 
+const EARN_SEEN_KEY = "earn-coins-seen";
+const noopSubscribe = () => () => {};
 const FALLBACK_AVATAR = "/images/chuotuser.webp";
 
 /** Ngày YYYY-MM-DD theo giờ Việt Nam, khớp cách backend tính chuỗi (streak.service.js) */
@@ -99,6 +101,19 @@ export function LessonsTopHud() {
   const [isDailyRewardOpen, setIsDailyRewardOpen] = useState(false);
   const [isReferralOpen, setIsReferralOpen] = useState(false);
   const [isEarnCoinsOpen, setIsEarnCoinsOpen] = useState(false);
+  // Chấm đỏ "chưa bấm" trên nút Nhận 1000 xu, nhớ theo phiên (sessionStorage, đóng web là xoá)
+  const [earnClicked, setEarnClicked] = useState(false);
+  const earnSeenStored = useSyncExternalStore(
+    noopSubscribe,
+    () => sessionStorage.getItem(EARN_SEEN_KEY) === "1",
+    () => true
+  );
+  const earnSeen = earnClicked || earnSeenStored;
+  const openEarnCoins = () => {
+    setIsEarnCoinsOpen(true);
+    setEarnClicked(true);
+    sessionStorage.setItem(EARN_SEEN_KEY, "1");
+  };
   const autoCheckedRef = useRef(false);
 
   // Lần đầu vào trang trong ngày: tự động hiện bảng nhận xu nếu chưa tắt
@@ -177,19 +192,20 @@ export function LessonsTopHud() {
           </button>
         )}
 
-        {/* Tăng thêm xu: desktop hiện chữ, mobile hiện dấu + và icon xu */}
+        {/* Nhận 1000 xu: desktop hiện chữ, mobile hiện +1000 và icon xu; chấm đỏ khi chưa bấm */}
         {user && (
           <button
             type="button"
             className="lessons-top-hud__streak lessons-top-hud__referral lessons-top-hud__earn"
-            onClick={() => setIsEarnCoinsOpen(true)}
+            onClick={openEarnCoins}
             aria-haspopup="dialog"
-            aria-label="Tăng thêm xu"
-            title="Tăng thêm xu"
+            aria-label="Nhận 1000 xu"
+            title="Nhận 1000 xu"
           >
-            <span className="lessons-top-hud__earn-plus" aria-hidden="true">+</span>
-            <CoinIcon className="lessons-top-hud__earn-coin" size="1.2em" />
-            <span className="lessons-top-hud__earn-text">Tăng thêm xu</span>
+            <span className="lessons-top-hud__earn-plus" aria-hidden="true">+1000</span>
+            <span className="lessons-top-hud__earn-text">Nhận 1000 xu</span>
+            <CoinIcon className="lessons-top-hud__earn-coin" size="var(--earn-coin-size)" />
+            {!earnSeen && <span className="lessons-top-hud__earn-dot" aria-hidden="true" />}
           </button>
         )}
 

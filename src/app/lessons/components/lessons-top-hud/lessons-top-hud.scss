@@ -723,33 +723,122 @@ $font-game: var(--font-game, "Baloo 2"), "Baloo 2", cursive, system-ui, sans-ser
   }
 }
 
-// Nút "Tăng thêm xu": desktop hiện chữ + icon xu, mobile chỉ hiện dấu + và icon xu
+// Nút "Nhận 1000 xu": học theo box chuỗi (font chữ, cỡ chữ, icon xu cao bằng ngọn lửa)
+// Desktop hiện "Nhận 1000 xu", mobile hiện "+1000"; chấm đỏ khi chưa bấm
 .lessons-top-hud {
   &__earn {
-    gap: 6px;
-    font-size: 15px;
+    --earn-coin-size: 23px; // = chiều cao ngọn lửa
+    position: relative;
+    gap: 5px;
   }
 
-  &__earn-text {
+  &__earn-text,
+  &__earn-plus {
     font-family: $font-game;
     font-weight: 800;
+    font-size: 16px;
+    line-height: 1;
     color: #ffb340;
+    letter-spacing: 0.25px;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   }
 
   &__earn-plus {
     display: none;
-    font-weight: 900;
-    font-size: 1.2em;
-    line-height: 1;
-    color: #ffb340;
+  }
+
+  &__earn-coin {
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 3px rgba(255, 138, 31, 0.7));
+  }
+
+  // Chấm đỏ nằm ở chỗ viền bắt đầu uốn cong xuống bên phải
+  &__earn-dot {
+    position: absolute;
+    top: -5px;
+    right: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff3b30;
+    border: 2px solid #fff;
+    box-sizing: border-box;
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+    animation: lessonsHudEarnDot 1.6s ease-out infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes lessonsHudEarnDot {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); }
+  70% { box-shadow: 0 0 0 6px rgba(255, 59, 48, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lessons-top-hud__earn-dot {
+    animation: none;
   }
 }
 
 @media (max-width: 768px) {
   .lessons-top-hud {
-    &__earn { gap: 2px; font-size: 13px; }
     &__earn-text { display: none; }
     &__earn-plus { display: inline; }
+  }
+}
+
+@media (max-width: 640px) {
+  .lessons-top-hud {
+    &__earn {
+      --earn-coin-size: 18px;
+      gap: 3px;
+    }
+
+    &__earn-plus {
+      font-size: 11px;
+    }
+
+    &__earn-dot {
+      top: -4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-width: 1.5px;
+    }
+  }
+}
+
+@media (min-width: 1024px) {
+  .lessons-top-hud {
+    &__earn {
+      --earn-coin-size: 28px;
+      gap: 6px;
+    }
+
+    &__earn-text { font-size: 17px; }
+
+    &__earn-dot {
+      top: -6px;
+      right: 8px;
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+@media (min-width: 1440px) {
+  .lessons-top-hud {
+    &__earn {
+      --earn-coin-size: 30px;
+      gap: 7px;
+    }
+
+    &__earn-text { font-size: 18px; }
+
+    &__earn-dot {
+      top: -6px;
+      right: 10px;
+    }
   }
 }

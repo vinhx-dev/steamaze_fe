@@ -12,6 +12,7 @@ import { CoinIcon, EmptyState, ErrorState, GameCardSkeleton } from "@/components
 import { toast } from "@/components/ui/game-toast";
 import { useAuth } from "@/modules/auth";
 import "./level-lessons.scss";
+import { FeedbackPromptModal } from "../components/lessons-top-hud/earn-coins-modal";
 
 interface LevelLessonsViewProps {
   roomId: string;
@@ -98,6 +99,7 @@ export function LevelLessonsView({ roomId }: LevelLessonsViewProps) {
 
   return (
     <>
+      <FeedbackPromptModal />
 
       {mounted && typeof document !== "undefined" ? (
         createPortal(

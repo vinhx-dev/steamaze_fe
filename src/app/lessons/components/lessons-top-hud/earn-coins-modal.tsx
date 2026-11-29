@@ -1,10 +1,115 @@
 "use client";
 
-import React, { useState } from "react";
-import { GameModal, CoinIcon, toast } from "@/components/ui";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "@/components/ui";
+import { useAuth } from "@/modules/auth";
+import { claimFeedbackReward } from "@/modules/rewards";
 import "./earn-coins-modal.scss";
 
 const FANPAGE_URL = "https://www.facebook.com/profile.php?id=61595040895107";
+const FORM_POST_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSclim9juo6wua9Jx6w7bEUXoz9ipwRTRmKJC6yRPYOuXpF73g/formResponse";
+
+type TabKey = "fb" | "feedback";
+
+interface Question {
+  entry: string;
+  label: string;
+  type: "single" | "multi" | "scale";
+  options: string[];
+}
+
+// Giá trị lựa chọn phải khớp chính xác với Google Form (kể cả emoji, dấu cách)
+const QUESTIONS: Question[] = [
+  { entry: "entry.447935868", label: "Cậu học lớp mấy?", type: "single", options: ["6", "7", "8", "9", "Khác"] },
+  {
+    entry: "entry.1322461320",
+    label: "Cậu biết STEAMaze qua đâu ?",
+    type: "multi",
+    options: [
+      "Được thầy cô/ bạn bè giới thiệu/ anh/chị truyền thông ở trường",
+      "Mình thấy ở trên Tiktok ấyy",
+      "Mình thấy qua Facebook nha",
+      "Mình mò được web đấy, đỉnh không",
+    ],
+  },
+  { entry: "entry.47665543", label: "Cậu chấm STEAMaze mấy sao?", type: "scale", options: ["1", "2", "3", "4", "5"] },
+  {
+    entry: "entry.1617467093",
+    label: "Chơi STEAMaze vui không?",
+    type: "single",
+    options: ["Cũng vui 🙂", "Bình thường 😐", "Chán 😴"],
+  },
+  {
+    entry: "entry.560967125",
+    label: "Chơi xong có giúp cậu nhớ kiến thức hơn không?",
+    type: "single",
+    options: ["Có, nhớ hơn hẳn!", "Một chút", "Không hẳn"],
+  },
+  {
+    entry: "entry.789820169",
+    label: "Cậu có gặp khó khăn gì không?",
+    type: "multi",
+    options: [
+      "Web lag, lỗi",
+      "Luật chơi khó hiểu",
+      "Game quá khó",
+      "Khó đổi xu, đổi quà",
+      "Mình đỉnh mà nên mình thấy bình thường👍",
+      "Sợ bị hack, lừa đảo",
+      "Sợ chơi xong không nhận được quà thật",
+    ],
+  },
+  {
+    entry: "entry.754154988",
+    label: "Cậu thích nhất điều gì ở web ?",
+    type: "multi",
+    options: [
+      "Các game rất vui và hữu ích",
+      "Giao diện dễ thương",
+      "Xu ảo but quà thật",
+      "Đua top Bảng vàng",
+      "Chơi bằng Camera",
+      "Bố mẹ em cho chơi vì game giúp ôn tập kiến thức",
+    ],
+  },
+  {
+    entry: "entry.912852668",
+    label: "Cậu muốn có thêm game môn nào?",
+    type: "multi",
+    options: ["Toán", "Lý", "Hóa", "Sinh", "Tin", "Khác"],
+  },
+  {
+    entry: "entry.156294695",
+    label: "Cậu đã follow STEAMaze trên Tiktok và Facebook chưa ?",
+    type: "single",
+    options: [
+      "Mình đã follow cả hai rồi",
+      "Mình đã follow Tiktok",
+      "Mình đã follow Facebook",
+      "Giờ mình follow ngayyyy",
+    ],
+  },
+];
+
+const NAME_ENTRY = "entry.102940327";
+const MESSAGE_ENTRY = "entry.199113179";
+
+/** Khoá cuộn trang và đóng bằng phím Esc khi modal mở */
+function useModalEffects(open: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+}
 
 interface EarnCoinsModalProps {
   open: boolean;
@@ -12,75 +117,286 @@ interface EarnCoinsModalProps {
 }
 
 /**
- * Modal "Tăng thêm xu": mời user follow + chia sẻ fanpage và để lại tên Facebook.
- * Chỉ là giao diện, không lưu dữ liệu ở đâu cả.
+ * Modal "Nhận thêm xu": 2 tab Follow Facebook và Góp ý (gửi thẳng vào Google Form).
+ * Dùng overlay riêng với tiền tố class "ecm-" để không đụng CSS của modal khác.
  */
 export function EarnCoinsModal({ open, onClose }: EarnCoinsModalProps) {
-  const [fbName, setFbName] = useState("");
+  const [tab, setTab] = useState<TabKey>("fb");
+  const { user } = useAuth();
+  const feedbackDone = Boolean(user?.feedbackRewardedAt);
+  useModalEffects(open, onClose);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Chỉ mở sau khi user bấm nên luôn chạy ở client
+  if (!open || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="ecm-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ecm-title"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="ecm">
+        <button type="button" className="ecm__close" onClick={onClose} aria-label="Đóng">
+          ✕
+        </button>
+
+        <h2 id="ecm-title" className="ecm__title">
+          Làm nhiệm vụ để có cơ hội nhận 1000 xu
+        </h2>
+
+        <div className="ecm__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "fb"}
+            className={`ecm__tab${tab === "fb" ? " ecm__tab--active" : ""}`}
+            onClick={() => setTab("fb")}
+          >
+            Follow Facebook
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "feedback"}
+            className={`ecm__tab${tab === "feedback" ? " ecm__tab--active" : ""}`}
+            onClick={() => setTab("feedback")}
+          >
+            {feedbackDone ? "Đã góp ý" : "Góp ý"}
+          </button>
+        </div>
+
+        <div className="ecm__body">
+          {tab === "fb" ? (
+            <FollowFbTab />
+          ) : feedbackDone ? (
+            <p className="ecm-form__intro">Cậu đã góp ý rồi, cảm ơn cậu nhiều nha! 🐹</p>
+          ) : (
+            <FeedbackTab onDone={onClose} />
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function FollowFbTab() {
+  return (
+    <div className="ecm-panel">
+      <ol className="ecm-panel__steps">
+        <li>Bấm <b>Follow ngay</b> để theo dõi fanpage của chúng mình.</li>
+        <li>Chia sẻ fanpage lên trang cá nhân của bạn.</li>
+        <li>Like 5 bài viết gần nhất của fanpage.</li>
+      </ol>
+
+      <p className="ecm-panel__note">
+        * Mỗi nhiệm vụ hoàn thành sẽ được cộng <b>333 xu</b>. Admin sẽ xem xét việc bạn làm nhiệm vụ và cấp xu cho bạn.
+      </p>
+
+      <div className="ecm__actions">
+        <a className="ecm-btn ecm-btn--fb" href={FANPAGE_URL} target="_blank" rel="noopener noreferrer">
+          Follow ngay
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function FeedbackTab({ onDone }: { onDone: () => void }) {
+  const { user, updateCoins, refreshUser } = useAuth();
+  const displayName = user?.username ?? "";
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [message, setMessage] = useState("");
+  const [missing, setMissing] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+
+  const toggle = (q: Question, value: string) => {
+    setAnswers((prev) => {
+      const cur = prev[q.entry] ?? [];
+      const next =
+        q.type === "multi"
+          ? cur.includes(value)
+            ? cur.filter((v) => v !== value)
+            : [...cur, value]
+          : [value];
+      return { ...prev, [q.entry]: next };
+    });
+    setMissing((m) => m.filter((x) => x !== q.entry));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fbName.trim()) {
-      toast.warning("Vui lòng nhập tên Facebook của bạn");
+    const notAnswered = QUESTIONS.filter((q) => !answers[q.entry]?.length).map((q) => q.entry);
+    if (notAnswered.length) {
+      setMissing(notAnswered);
+      toast.warning("Cậu còn câu bắt buộc chưa trả lời nhé!");
+      document.getElementById(`ecm-q-${notAnswered[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    setFbName("");
-    onClose();
-    toast.success("Đã lưu thành công!");
+
+    const body = new URLSearchParams();
+    body.append(NAME_ENTRY, displayName);
+    QUESTIONS.forEach((q) => answers[q.entry].forEach((v) => body.append(q.entry, v)));
+    if (message.trim()) body.append(MESSAGE_ENTRY, message.trim());
+
+    setSending(true);
+    try {
+      // Google Form không trả CORS, gửi no-cors nên không đọc được phản hồi
+      await fetch(FORM_POST_URL, { method: "POST", mode: "no-cors", body });
+      if (user && !user.feedbackRewardedAt) {
+        try {
+          const reward = await claimFeedbackReward();
+          updateCoins(reward.userCoins);
+          toast.success(`Cảm ơn cậu đã góp ý! Cậu được cộng ${reward.coinsEarned} xu 🎉`);
+        } catch {
+          toast.success("Cảm ơn cậu đã góp ý cho Whisker!");
+        }
+        await refreshUser();
+      } else {
+        toast.success("Cảm ơn cậu đã góp ý cho Whisker!");
+      }
+      setAnswers({});
+      setMessage("");
+      onDone();
+    } catch {
+      toast.error("Gửi chưa được, cậu kiểm tra mạng rồi thử lại nhé.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
-    <GameModal open={open} onCancel={onClose} footer={null} width={440}>
-      <form className="earn-coins-modal" onSubmit={handleSubmit}>
-        <div className="earn-coins-modal__header">
-          <CoinIcon size={40} />
-          <h2 className="earn-coins-modal__title">Tăng thêm xu</h2>
-        </div>
+    <form className="ecm-panel ecm-form" onSubmit={handleSubmit} noValidate>
+      <p className="ecm-form__intro">Whisker muốn nghe cậu nói! 🐹</p>
 
-        <ol className="earn-coins-modal__steps">
-          <li>Bấm <b>Follow ngay</b> để theo dõi fanpage của chúng mình.</li>
-          <li>Chia sẻ fanpage lên trang cá nhân của bạn.</li>
-          <li>Để lại tên Facebook bên dưới để admin kiểm tra.</li>
-        </ol>
-
-        <div className="earn-coins-modal__reward">
-          Đã follow và chia sẻ sẽ có cơ hội nhận <b>1.000</b> <CoinIcon size={18} />
-        </div>
-
-        <a
-          className="earn-coins-modal__link"
-          href={FANPAGE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {FANPAGE_URL}
-        </a>
-
-        <a
-          className="earn-coins-modal__btn earn-coins-modal__btn--fb"
-          href={FANPAGE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Follow ngay
-        </a>
-
-        <label className="earn-coins-modal__label" htmlFor="earn-coins-fb-name">
-          Tên Facebook của bạn
+      <div className="ecm-q">
+        <label className="ecm-q__label" htmlFor="ecm-name">
+          Xin chào:
         </label>
-        <input
-          id="earn-coins-fb-name"
-          className="earn-coins-modal__input"
-          value={fbName}
-          onChange={(e) => setFbName(e.target.value)}
-          placeholder="VD: Nguyễn Văn A"
-          maxLength={100}
-        />
+        <input id="ecm-name" className="ecm-field__input ecm-field__input--locked" value={displayName} readOnly />
+      </div>
 
-        <button type="submit" className="earn-coins-modal__btn earn-coins-modal__btn--submit">
-          Gửi
+      {QUESTIONS.map((q) => {
+        const selected = answers[q.entry] ?? [];
+        const isMissing = missing.includes(q.entry);
+        return (
+          <fieldset key={q.entry} id={`ecm-q-${q.entry}`} className={`ecm-q${isMissing ? " ecm-q--missing" : ""}`}>
+            <legend className="ecm-q__label">
+              {q.label} <span className="ecm-q__req">*</span>
+              {q.type === "multi" && <span className="ecm-q__hint">(chọn nhiều)</span>}
+            </legend>
+            <div className={q.type === "scale" ? "ecm-q__scale" : "ecm-q__options"}>
+              {q.options.map((opt) => {
+                const checked = selected.includes(opt);
+                return (
+                  <label key={opt} className={`ecm-opt${checked ? " ecm-opt--on" : ""}${q.type === "scale" ? " ecm-opt--scale" : ""}`}>
+                    <input
+                      type={q.type === "multi" ? "checkbox" : "radio"}
+                      name={q.entry}
+                      value={opt}
+                      checked={checked}
+                      onChange={() => toggle(q, opt)}
+                    />
+                    <span>{q.type === "scale" ? `${opt}★` : opt}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {isMissing && <p className="ecm-q__error">Câu này bắt buộc</p>}
+          </fieldset>
+        );
+      })}
+
+      <div className="ecm-q">
+        <label className="ecm-q__label" htmlFor="ecm-msg">
+          Bạn có muốn nhắn nhủ gì cho Whisker không?
+        </label>
+        <textarea
+          id="ecm-msg"
+          className="ecm-field__input ecm-field__textarea"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={500}
+          rows={3}
+          placeholder="Viết gì đó cho Whisker nhé..."
+        />
+      </div>
+
+      <div className="ecm__actions">
+        <button type="submit" className="ecm-btn ecm-btn--gold" disabled={sending}>
+          {sending ? "Đang gửi..." : "Gửi góp ý"}
         </button>
-      </form>
-    </GameModal>
+      </div>
+    </form>
+  );
+}
+
+// Người dùng đã bấm đóng trong phiên này (sessionStorage tự xoá khi đóng tab/trình duyệt)
+const FEEDBACK_PROMPT_DISMISSED_KEY = "feedbackPromptDismissed";
+
+function isDismissedThisSession() {
+  try {
+    return sessionStorage.getItem(FEEDBACK_PROMPT_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function dismissForSession() {
+  try {
+    sessionStorage.setItem(FEEDBACK_PROMPT_DISMISSED_KEY, "1");
+  } catch {
+    /* trình duyệt chặn storage: chỉ đóng modal */
+  }
+}
+
+/**
+ * Modal "Góp ý chắc chắn nhận 50 xu", hiện khi vào phòng học hoặc bài học.
+ * 1. Kiểm tra database trước (user.feedbackRewardedAt): đã góp ý thì không bao giờ hiện.
+ * 2. Chưa góp ý (null) thì kiểm tra sessionStorage: đã bấm đóng trong phiên này thì không hiện.
+ * Đóng web xoá sessionStorage nên lần vào sau lại kiểm tra từ đầu.
+ */
+export function FeedbackPromptModal() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => {
+    dismissForSession();
+    setOpen(false);
+  }, []);
+  useModalEffects(open, close);
+
+  const eligible = Boolean(user && !user.feedbackRewardedAt);
+  useEffect(() => {
+    if (!eligible || isDismissedThisSession()) return;
+    const t = window.setTimeout(() => setOpen(true), 400);
+    return () => window.clearTimeout(t);
+  }, [eligible]);
+
+  // Database báo đã góp ý thì ẩn hẳn
+  if (!open || !eligible || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="ecm-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fpm-title"
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <div className="ecm ecm--wide">
+        <button type="button" className="ecm__close" onClick={close} aria-label="Đóng">
+          ✕
+        </button>
+        <h2 id="fpm-title" className="ecm__title">
+          Góp ý chắc chắn nhận 50 xu
+        </h2>
+        <div className="ecm__body">
+          <FeedbackTab onDone={() => setOpen(false)} />
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }

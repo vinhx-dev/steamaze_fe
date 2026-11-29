@@ -25,6 +25,8 @@ interface User {
   coins?: number;
   streak?: number;
   lastLoginDate?: string | null;
+  /** Thời điểm đã nhận 100 xu góp ý (null: chưa nhận) */
+  feedbackRewardedAt?: string | null;
   group?: UserGroupInfo | null;
   createdAt: string;
   updatedAt: string;

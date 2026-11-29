@@ -7,6 +7,15 @@ $brown-light: #caa082;
   @media (min-width: 481px) {
     max-width: 440px;
   }
+
+  // Mobile/tablet: modal gốc chỉ có padding 8–12px nên nội dung sát viền
+  @media (max-width: 768px) {
+    padding: 16px 18px 18px;
+  }
+
+  @media (max-width: 480px) {
+    padding: 14px 16px 16px;
+  }
 }
 
 .referral-modal {

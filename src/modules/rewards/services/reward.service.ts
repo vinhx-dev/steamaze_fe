@@ -21,6 +21,14 @@ async function redeemReferralCode(code: string): Promise<RedeemReferralResult> {
   return res.data.data;
 }
 
+// Nhận 50 xu sau khi gửi góp ý (mỗi tài khoản 1 lần)
+async function claimFeedbackReward(): Promise<{ coinsEarned: number; userCoins: number; feedbackRewardedAt: string }> {
+  const res = await api.post<ApiResponse<{ coinsEarned: number; userCoins: number; feedbackRewardedAt: string }>>(
+    "/feedback-rewards/claim"
+  );
+  return res.data.data;
+}
+
 // Lấy trạng thái điểm danh nhận xu của user hiện tại
 async function getDailyRewardStatus(): Promise<DailyRewardStatus> {
   const res = await api.get<ApiResponse<DailyRewardStatus>>("/daily-rewards/status");
@@ -84,6 +92,7 @@ async function adjustUserCoins(payload: {
 }
 
 export {
+  claimFeedbackReward,
   getReferralInfo,
   redeemReferralCode,
   getDailyRewardStatus,

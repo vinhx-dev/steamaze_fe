@@ -8,6 +8,7 @@ import { lessonPage } from "../../lessons.const";
 import { LessonCompleteBridge } from "./lesson-complete-bridge";
 import { useGameLesson, type LessonDetail } from "@/modules/lessons";
 import { ErrorState, GameCardSkeleton } from "@/components/ui";
+import { FeedbackPromptModal } from "../../components/lessons-top-hud/earn-coins-modal";
 
 interface LessonHostProps {
   roomId: string;
@@ -114,20 +115,24 @@ export function LessonHost({ roomId, lessonId, lesson: initialLesson }: LessonHo
 
   if (phase === "inventory") {
     return (
-      <InventoryView
-        mode="pre-lesson"
-        onEnterGame={() => {
-          setPlayingLesson(latestLesson);
-          setPhase("play");
-        }}
-        onBack={() => router.push(`/lessons/${roomId}`)}
-        enterGameText="Vào chơi"
-      />
+      <>
+        <FeedbackPromptModal />
+        <InventoryView
+          mode="pre-lesson"
+          onEnterGame={() => {
+            setPlayingLesson(latestLesson);
+            setPhase("play");
+          }}
+          onBack={() => router.push(`/lessons/${roomId}`)}
+          enterGameText="Vào chơi"
+        />
+      </>
     );
   }
 
   return (
     <main className="lesson-player">
+      <FeedbackPromptModal />
       <header className="lesson-player__header">
         <div className="lesson-player__left">
           <Link className="lesson-player__back-btn" href={`/lessons/${roomId}`} aria-label="Quay lại">
