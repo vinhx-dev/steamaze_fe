@@ -284,6 +284,19 @@ $ecm-ink: #2a1a10;
   color: $ecm-brown;
 }
 
+.ecm-form__benefit {
+  margin: -4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: $ecm-brown;
+
+  b {
+    color: #e08a00;
+    font-weight: 900;
+  }
+}
+
 .ecm-q {
   margin: 0;
   min-width: 0;

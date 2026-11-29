@@ -192,7 +192,9 @@ function FollowFbTab() {
       </ol>
 
       <p className="ecm-panel__note">
-        * Mỗi nhiệm vụ hoàn thành sẽ được cộng <b>333 xu</b>. Admin sẽ xem xét việc bạn làm nhiệm vụ và cấp xu cho bạn.
+        * Mỗi nhiệm vụ bạn hoàn thành là một lượt tham gia quay thưởng <b>333 xu</b>. Cuối mỗi ngày, Admin sẽ kiểm tra
+        các nhiệm vụ đã làm và quay ngẫu nhiên để chọn ra những bạn may mắn nhận xu. Nếu có thắc mắc, bạn vui lòng
+        nhắn tin cho fanpage.
       </p>
 
       <div className="ecm__actions">
@@ -270,6 +272,9 @@ function FeedbackTab({ onDone }: { onDone: () => void }) {
   return (
     <form className="ecm-panel ecm-form" onSubmit={handleSubmit} noValidate>
       <p className="ecm-form__intro">Whisker muốn nghe cậu nói! 🐹</p>
+      <p className="ecm-form__benefit">
+        Gửi góp ý là chắc chắn nhận <b>50 xu</b>, và còn có cơ hội nhận tới <b>1000 xu</b>!
+      </p>
 
       <div className="ecm-q">
         <label className="ecm-q__label" htmlFor="ecm-name">
