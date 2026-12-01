@@ -289,7 +289,10 @@ api.interceptors.response.use(
           return Promise.reject(error);
         }
       } catch (refreshErr) {
-        handleUnauthorizedAndRedirect();
+        // 429 = gửi quá nhanh, phiên vẫn còn hiệu lực: không được đăng xuất người dùng
+        if (!axios.isAxiosError(refreshErr) || refreshErr.response?.status !== 429) {
+          handleUnauthorizedAndRedirect();
+        }
         processQueue(refreshErr, null);
         return Promise.reject(refreshErr);
       } finally {
