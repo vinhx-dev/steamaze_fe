@@ -150,17 +150,35 @@ $ink: #241710;
   }
 
   // Badge đỏ đếm số
+  // Chấm đỏ giống chấm "+1000 xu": tâm nằm giữa cung bo góc trên-phải (điểm 45°)
+  // Bo 10px, viền 1.8px → điểm giữa cung cách mép ngoài ≈ 3.6px → trừ viền, trừ nửa chấm ≈ -4.2px
   &__dot {
     position: absolute;
-    top: -2px;
-    right: -1px;
+    top: -4.2px;
+    right: -4.2px;
     width: 12px;
     height: 12px;
-    background: linear-gradient(180deg, #ff4d5e 0%, #d0152c 100%);
-    border: 1.2px solid #5a0b16;
     border-radius: 50%;
+    background: #ff3b30;
+    border: 2px solid #fff;
+    box-sizing: border-box;
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+    animation: lessonsDockDot 1.6s ease-out infinite;
     z-index: 2;
     pointer-events: none;
+
+    @media (max-width: 650px) {
+      // Bo 8px, viền 1.5px, chấm 9px
+      top: -3.1px;
+      right: -3.1px;
+      width: 9px;
+      height: 9px;
+      border-width: 1.5px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   &__badge {
@@ -572,5 +590,44 @@ $ink: #241710;
     &__coin-value {
       font-size: 10px;
     }
+  }
+}
+
+@keyframes lessonsDockDot {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); }
+  70% { box-shadow: 0 0 0 6px rgba(255, 59, 48, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+}
+
+// Kích thước chấm đỏ Cửa Hàng theo màn hình: desktop to, mobile nhỏ.
+// Vị trí = tâm chấm nằm giữa cung bo góc trên-phải, tính theo bo góc + độ dày viền từng breakpoint.
+@media (min-width: 1024px) {
+  .lessons-dock__dot {
+    top: -5.1px; // bo 11px, viền 2px, chấm 14px
+    right: -5.1px;
+    width: 14px;
+    height: 14px;
+    border-width: 2px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .lessons-dock__dot {
+    top: -5.8px; // bo 12px, viền 2px, chấm 16px
+    right: -5.8px;
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+  }
+}
+
+// Màn hình thấp (điện thoại xoay ngang): ô nhỏ, bo 6px, viền 1.2px
+@media (max-height: 520px) and (orientation: landscape), (max-height: 480px) {
+  .lessons-dock__dot {
+    top: -3px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border-width: 1.5px;
   }
 }
