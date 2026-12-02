@@ -77,6 +77,7 @@ export function LessonsBottomDock() {
             data-label="Cửa Hàng"
             aria-label="Cửa hàng vật phẩm"
           >
+            <span className="lessons-dock__dot" aria-label="Cửa hàng mới mở" />
             <span className="lessons-dock__icon" aria-hidden="true">
               <svg viewBox="0 0 48 48">
                 <path d="M4 8h6l5.2 22.2a3 3 0 0 0 3 2.3h18.2a3 3 0 0 0 2.9-2.2L43 15H12M18 41a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm18 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />

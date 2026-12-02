@@ -150,6 +150,19 @@ $ink: #241710;
   }
 
   // Badge đỏ đếm số
+  &__dot {
+    position: absolute;
+    top: -2px;
+    right: -1px;
+    width: 12px;
+    height: 12px;
+    background: linear-gradient(180deg, #ff4d5e 0%, #d0152c 100%);
+    border: 1.2px solid #5a0b16;
+    border-radius: 50%;
+    z-index: 2;
+    pointer-events: none;
+  }
+
   &__badge {
     position: absolute;
     top: -4px;

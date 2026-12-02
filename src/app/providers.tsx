@@ -9,6 +9,7 @@ import { initPublicShopAssets } from "@/modules/shop/utils/assets";
 import dynamic from "next/dynamic";
 
 import { GameToastContainer } from "@/components/ui/game-toast";
+import { ShopOpenModal } from "@/components/shop-open-modal/shop-open-modal";
 
 const AILoadingOverlay = dynamic(
   () => import("@/modules/inventory/components/AILoadingOverlay").then((mod) => mod.default),
@@ -56,6 +57,7 @@ function Providers({ children }: ProvidersProps) {
             </AuthRouteGuard>
             <AILoadingOverlay />
             <GameToastContainer />
+            <ShopOpenModal />
           </QueryClientProvider>
         </AuthProvider>
       </AntdApp>
