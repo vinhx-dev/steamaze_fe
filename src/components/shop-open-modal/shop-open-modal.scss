@@ -49,6 +49,21 @@
       0 3px 6px rgba(0, 0, 0, 0.5) !important;
   }
 
+  .ant-modal-close {
+    color: #fff !important;
+    z-index: 2;
+
+    .ant-modal-close-x,
+    .anticon {
+      color: #fff !important;
+      font-size: 18px;
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.15) !important;
+    }
+  }
+
   .ant-modal-body {
     background: transparent !important;
     color: #fff;
@@ -59,8 +74,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 14px 26px 26px;
+  gap: 10px;
+  padding: 14px 32px 28px;
   text-align: center;
 
   &__icon {
@@ -87,7 +102,10 @@
     margin: 0;
     color: #fff;
     font-family: $font-game;
-    font-size: 1rem;
+    font-size: 1.2rem;
+    line-height: 1.45;
+    // Popup rộng + chia đều dòng => ít dòng, không còn chữ mồ côi
+    text-wrap: balance; // chia đều độ dài các dòng
     font-weight: 600;
     opacity: 0.95;
     text-shadow: 0 1px 0 #3a1b08;

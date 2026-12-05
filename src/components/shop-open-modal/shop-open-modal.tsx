@@ -1,11 +1,28 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { GameModal } from "@/components/ui";
 import "./shop-open-modal.scss";
 
-const STORAGE_KEY = "steamaze-shop-open-dismissed";
+const FANPAGE_URL = "https://www.facebook.com/profile.php?id=61595040895107";
+const STORAGE_KEY = "steamaze-shop-limit-notice-dismissed";
+
+// Nối 5 chữ cuối bằng khoảng trắng không ngắt dòng để dòng cuối luôn có ít nhất 5 chữ
+// (emoji ở cuối được tính kèm chữ đứng trước nó)
+function keepLastWords(text: string, count = 5) {
+  const words = text.split(" ");
+  let n = count;
+  if (words.length && !/\p{L}/u.test(words[words.length - 1])) n += 1;
+  if (words.length <= n) return words.join("\u00A0");
+  return `${words.slice(0, -n).join(" ")} ${words.slice(-n).join("\u00A0")}`;
+}
+
+const NOTICE_PARAGRAPHS = [
+  "Vì số lượng quà có hạn nên mỗi nick sẽ chỉ đặt được tối đa 2 món quà thui nhé các em. Anh chị sẽ không gói từ món quà thứ 3 nha, mà chỉ gói 2 món đầu các em đặt.",
+  "Hi vọng các em đều sẽ nhận được món quà mình thích nhé 🩵",
+  "Mọi thắc mắc xin liên hệ",
+];
 
 // Các trang KHÔNG hiện modal (khớp chính xác hoặc là trang con)
 const EXCLUDED_PATHS = ["/login", "/gio-hang", "/admin"];
@@ -16,7 +33,6 @@ function isExcluded(pathname: string) {
 }
 
 export function ShopOpenModal() {
-  const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -34,30 +50,31 @@ export function ShopOpenModal() {
     setOpen(false);
   };
 
-  const goToShop = () => {
+  const goToFanpage = () => {
     dismiss();
-    router.push("/gio-hang");
+    window.open(FANPAGE_URL, "_blank", "noopener,noreferrer");
   };
 
   return (
     <GameModal
-      title="Thông báo"
+      title="🛎️THÔNG BÁO NHỎ"
       rootClassName="shop-open-modal-root"
       open={open}
-      closable={false}
+      closable
+      onCancel={dismiss}
       maskClosable={false}
       keyboard={false}
-      width={440}
+      width="min(680px, 94vw)"
       footer={null}
     >
       <div className="shop-open-modal">
-        <div className="shop-open-modal__icon" aria-hidden="true">
-          🎁
-        </div>
-        <h3 className="shop-open-modal__title">Cửa hàng STEAMaze đã chính thức mở!</h3>
-        <p className="shop-open-modal__desc">Có thể vào nhận quà ngay.</p>
-        <button type="button" className="shop-open-modal__btn" onClick={goToShop}>
-          <span className="shop-open-modal__btn-text">Vào cửa hàng</span>
+        {NOTICE_PARAGRAPHS.map((text) => (
+          <p key={text} className="shop-open-modal__desc">
+            {keepLastWords(text)}
+          </p>
+        ))}
+        <button type="button" className="shop-open-modal__btn" onClick={goToFanpage}>
+          <span className="shop-open-modal__btn-text">Liên hệ</span>
         </button>
       </div>
     </GameModal>
