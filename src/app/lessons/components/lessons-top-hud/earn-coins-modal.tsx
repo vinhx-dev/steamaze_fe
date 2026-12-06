@@ -11,7 +11,7 @@ const FANPAGE_URL = "https://www.facebook.com/profile.php?id=61595040895107";
 const FORM_POST_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLSclim9juo6wua9Jx6w7bEUXoz9ipwRTRmKJC6yRPYOuXpF73g/formResponse";
 
-type TabKey = "fb" | "feedback";
+type TabKey = "fb" | "feedback" | "survey";
 
 interface Question {
   entry: string;
@@ -165,10 +165,21 @@ export function EarnCoinsModal({ open, onClose }: EarnCoinsModalProps) {
           >
             {feedbackDone ? "Đã góp ý" : "Góp ý"}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "survey"}
+            className={`ecm__tab${tab === "survey" ? " ecm__tab--active" : ""}`}
+            onClick={() => setTab("survey")}
+          >
+            Khảo sát
+          </button>
         </div>
 
         <div className="ecm__body">
-          {tab === "fb" ? (
+          {tab === "survey" ? (
+            <SurveyTab onDone={onClose} />
+          ) : tab === "fb" ? (
             <FollowFbTab />
           ) : feedbackDone ? (
             <p className="ecm-form__intro">Cậu đã góp ý rồi, cảm ơn cậu nhiều nha! 🐹</p>
@@ -332,6 +343,146 @@ function FeedbackTab({ onDone }: { onDone: () => void }) {
       <div className="ecm__actions">
         <button type="submit" className="ecm-btn ecm-btn--gold" disabled={sending}>
           {sending ? "Đang gửi..." : "Gửi góp ý"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const SURVEY_POST_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSf86JcQpYLUAwlMlxh8yeHDU2qRhCI3iK29ePOfUeqa-E7k-w/formResponse";
+const SURVEY_NAME_ENTRY = "entry.2109528000";
+const SURVEY_GENDER_ENTRY = "entry.2132564352";
+
+const SURVEY_ENTRIES: Record<string, string> = {
+  q1: "entry.1687467878",
+  q2: "entry.1288679440",
+  q3: "entry.823624420",
+  q4: "entry.1592236346",
+  q5: "entry.2011877703",
+  q6: "entry.333688714",
+  q7: "entry.571615272",
+  q8: "entry.1960392147",
+  q9: "entry.1628951429",
+};
+
+/** Giá trị phải khớp chính xác với ô "Giới tính" của Google Form */
+function genderToFormValue(gender?: string | null) {
+  if (gender === "FEMALE") return "Nữ";
+  if (gender === "MALE") return "Nam";
+  return "Không muốn trả lời";
+}
+
+/** Khảo sát mức hiểu trước/sau khi chơi 3 trò. Không cộng xu. */
+function SurveyTab({ onDone }: { onDone: () => void }) {
+  const { user } = useAuth();
+  const displayName = user?.username ?? "";
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState("");
+  const [missing, setMissing] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+
+  const items: { key: string; label: string; options: string[]; scale?: boolean; game?: string }[] = [
+    { key: "q1", label: "Nguyên tử khối – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Chạy Nguyên Tử Khối" },
+    { key: "q2", label: "Nguyên tử khối – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Chạy Nguyên Tử Khối" },
+    { key: "q3", label: "Rơi tự do – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Hứng Sầu Riêng" },
+    { key: "q4", label: "Rơi tự do – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Hứng Sầu Riêng" },
+    { key: "q5", label: "Phản xạ ánh sáng – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Đấu Gương Thần" },
+    { key: "q6", label: "Phản xạ ánh sáng – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Đấu Gương Thần" },
+    { key: "q7", label: "Em hài lòng với các trò chơi STEAMaze ở mức nào?", options: ["1", "2", "3", "4", "5"], scale: true },
+    { key: "q8", label: "Em có muốn tiếp tục chơi / học trên STEAMaze không?", options: ["Có", "Chưa chắc", "Không"] },
+  ];
+
+  const pick = (key: string, value: string) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+    setMissing((m) => m.filter((x) => x !== key));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const notAnswered = items.filter((q) => !answers[q.key]).map((q) => q.key);
+    if (notAnswered.length) {
+      setMissing(notAnswered);
+      toast.warning("Em còn câu bắt buộc chưa trả lời nhé!");
+      document.getElementById(`ecm-s-${notAnswered[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const body = new URLSearchParams();
+    body.append(SURVEY_NAME_ENTRY, displayName);
+    body.append(SURVEY_GENDER_ENTRY, genderToFormValue(user?.gender));
+    items.forEach((q) => body.append(SURVEY_ENTRIES[q.key], answers[q.key]));
+    if (message.trim()) body.append(SURVEY_ENTRIES.q9, message.trim());
+
+    setSending(true);
+    try {
+      await fetch(SURVEY_POST_URL, { method: "POST", mode: "no-cors", body });
+      toast.success("Cảm ơn em đã làm khảo sát! 🐹");
+      setAnswers({});
+      setMessage("");
+      onDone();
+    } catch {
+      toast.error("Gửi chưa được, em kiểm tra mạng rồi thử lại nhé.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <form className="ecm-panel ecm-form" onSubmit={handleSubmit} noValidate>
+      <p className="ecm-form__intro">Khảo sát sau khi chơi 🐹</p>
+      <p className="ecm-form__benefit">
+        Em hãy tự đánh giá mức hiểu <b>TRƯỚC</b> và <b>SAU</b> khi chơi 3 trò chơi (1 = chưa biết gì, 5 = rất hiểu).
+      </p>
+
+      <div className="ecm-q">
+        <label className="ecm-q__label" htmlFor="ecm-s-name">
+          Xin chào:
+        </label>
+        <input id="ecm-s-name" className="ecm-field__input ecm-field__input--locked" value={displayName} readOnly />
+      </div>
+
+      {items.map((q) => {
+        const isMissing = missing.includes(q.key);
+        return (
+          <fieldset key={q.key} id={`ecm-s-${q.key}`} className={`ecm-q${isMissing ? " ecm-q--missing" : ""}`}>
+            <legend className="ecm-q__label">
+              {q.label} <span className="ecm-q__req">*</span>
+              {q.game && <span className="ecm-q__hint">(trò {q.game})</span>}
+            </legend>
+            <div className={q.scale ? "ecm-q__scale" : "ecm-q__options"}>
+              {q.options.map((opt) => {
+                const checked = answers[q.key] === opt;
+                return (
+                  <label key={opt} className={`ecm-opt${checked ? " ecm-opt--on" : ""}${q.scale ? " ecm-opt--scale" : ""}`}>
+                    <input type="radio" name={`s-${q.key}`} value={opt} checked={checked} onChange={() => pick(q.key, opt)} />
+                    <span>{opt}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {isMissing && <p className="ecm-q__error">Câu này bắt buộc</p>}
+          </fieldset>
+        );
+      })}
+
+      <div className="ecm-q">
+        <label className="ecm-q__label" htmlFor="ecm-s-msg">
+          Sau khi chơi, em học được điều gì? Em thấy mình thay đổi thế nào?
+        </label>
+        <textarea
+          id="ecm-s-msg"
+          className="ecm-field__input ecm-field__textarea"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Viết cảm nhận của em nhé..."
+        />
+      </div>
+
+      <div className="ecm__actions">
+        <button type="submit" className="ecm-btn ecm-btn--gold" disabled={sending}>
+          {sending ? "Đang gửi..." : "Gửi khảo sát"}
         </button>
       </div>
     </form>
