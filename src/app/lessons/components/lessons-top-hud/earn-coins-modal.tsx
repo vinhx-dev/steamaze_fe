@@ -350,21 +350,66 @@ function FeedbackTab({ onDone }: { onDone: () => void }) {
 }
 
 const SURVEY_POST_URL =
-  "https://docs.google.com/forms/d/e/1FAIpQLSf86JcQpYLUAwlMlxh8yeHDU2qRhCI3iK29ePOfUeqa-E7k-w/formResponse";
-const SURVEY_NAME_ENTRY = "entry.2109528000";
-const SURVEY_GENDER_ENTRY = "entry.2132564352";
+  "https://docs.google.com/forms/d/e/1FAIpQLSdLR30IbNiySPX45dBMwsj9ZQLc0SZXlbUKPY6wGuk7_n8DIA/formResponse";
+const SURVEY_NAME_ENTRY = "entry.959559865";
+const SURVEY_GENDER_ENTRY = "entry.1481879855";
+const SURVEY_TIME_ENTRY = "entry.172060369";
+const SURVEY_MESSAGE_ENTRY = "entry.231837681";
+const TIME_BEFORE = "Đầu buổi (trước khi chơi)";
+const TIME_AFTER = "Cuối buổi (sau khi chơi)";
+const SCALE5 = ["1", "2", "3", "4", "5"];
 
-const SURVEY_ENTRIES: Record<string, string> = {
-  q1: "entry.1687467878",
-  q2: "entry.1288679440",
-  q3: "entry.823624420",
-  q4: "entry.1592236346",
-  q5: "entry.2011877703",
-  q6: "entry.333688714",
-  q7: "entry.571615272",
-  q8: "entry.1960392147",
-  q9: "entry.1628951429",
+interface SurveyItem {
+  entry: string;
+  label: string;
+  options: string[];
+  scale?: boolean;
+  section?: string;
+}
+
+// Giá trị lựa chọn phải khớp chính xác với Google Form (kể cả "°", "m/s²", "9,8")
+const SURVEY_PART_A: SurveyItem[] = [
+  { section: "1. Nguyên tử khối", entry: "entry.1787438347", label: "Nguyên tử khối của Oxi (O) là bao nhiêu đvC?", options: ["8", "12", "16", "32"] },
+  { entry: "entry.1929051353", label: "Trong các nguyên tử sau, nguyên tử nào NẶNG nhất?", options: ["Hiđro (H)", "Cacbon (C)", "Oxi (O)", "Natri (Na)"] },
+  { entry: "entry.213593643", label: "Đúng hay Sai: Nguyên tử khối của Hiđro (H) bằng 1 đvC.", options: ["Đúng", "Sai"] },
+  {
+    section: "2. Rơi tự do",
+    entry: "entry.1316453401",
+    label: "Bỏ qua sức cản không khí, thả một quả sầu riêng (nặng) và một quả chanh (nhẹ) cùng lúc, cùng độ cao. Quả nào chạm đất trước?",
+    options: ["Quả sầu riêng", "Quả chanh", "Hai quả chạm đất cùng lúc", "Không xác định được"],
+  },
+  { entry: "entry.396956838", label: "Gia tốc rơi tự do ở gần mặt đất xấp xỉ bằng bao nhiêu?", options: ["1 m/s²", "9,8 m/s²", "98 m/s²", "0,98 m/s²"] },
+  { entry: "entry.2139351327", label: "Đúng hay Sai: Vật càng nặng thì rơi tự do càng nhanh.", options: ["Đúng", "Sai"] },
+  { section: "3. Phản xạ ánh sáng", entry: "entry.1811307654", label: "Theo định luật phản xạ ánh sáng, góc phản xạ … góc tới.", options: ["lớn hơn", "nhỏ hơn", "bằng", "gấp đôi"] },
+  { entry: "entry.1771026878", label: "Chiếu một tia sáng tới gương phẳng với góc tới 30°. Góc phản xạ bằng bao nhiêu?", options: ["30°", "60°", "90°", "120°"] },
+  { entry: "entry.1955850452", label: "Đúng hay Sai: Tia tới, tia phản xạ và pháp tuyến tại điểm tới cùng nằm trong một mặt phẳng.", options: ["Đúng", "Sai"] },
+  {
+    section: "Suy nghĩ của em",
+    entry: "entry.2109353132",
+    label: "\"Con gái cũng có thể giỏi khoa học và lập trình như con trai.\"",
+    options: ["Rất không đồng ý", "Không đồng ý", "Phân vân", "Đồng ý", "Rất đồng ý"],
+  },
+  { entry: "entry.1448175664", label: "\"Em tự tin có thể tự chơi và học trên STEAMaze mà không cần người hướng dẫn.\"", options: SCALE5, scale: true },
+];
+
+const SURVEY_TIME_ITEM: SurveyItem = {
+  section: "Gần xong rồi!",
+  entry: SURVEY_TIME_ENTRY,
+  label: "Em đang làm phiếu này vào lúc nào?",
+  options: [TIME_BEFORE, TIME_AFTER],
 };
+
+// Trang "Tự đánh giá & cảm nhận": chỉ hiện khi chọn Cuối buổi (giống rẽ nhánh của form)
+const SURVEY_PART_AFTER: SurveyItem[] = [
+  { section: "Tự đánh giá – 1. Nguyên tử khối", entry: "entry.1438962941", label: "Nguyên tử khối – Mức hiểu của em TRƯỚC khi chơi", options: SCALE5, scale: true },
+  { entry: "entry.190826261", label: "Nguyên tử khối – Mức hiểu của em SAU khi chơi", options: SCALE5, scale: true },
+  { section: "2. Rơi tự do", entry: "entry.713707233", label: "Rơi tự do – Mức hiểu của em TRƯỚC khi chơi", options: SCALE5, scale: true },
+  { entry: "entry.641878530", label: "Rơi tự do – Mức hiểu của em SAU khi chơi", options: SCALE5, scale: true },
+  { section: "3. Phản xạ ánh sáng", entry: "entry.1498022682", label: "Phản xạ ánh sáng – Mức hiểu của em TRƯỚC khi chơi", options: SCALE5, scale: true },
+  { entry: "entry.429540181", label: "Phản xạ ánh sáng – Mức hiểu của em SAU khi chơi", options: SCALE5, scale: true },
+  { section: "Cảm nhận của em", entry: "entry.1318322428", label: "Em hài lòng với các trò chơi STEAMaze ở mức nào?", options: SCALE5, scale: true },
+  { entry: "entry.123175513", label: "Em có muốn tiếp tục chơi / học trên STEAMaze không?", options: ["Có", "Chưa chắc", "Không"] },
+];
 
 /** Giá trị phải khớp chính xác với ô "Giới tính" của Google Form */
 function genderToFormValue(gender?: string | null) {
@@ -373,7 +418,7 @@ function genderToFormValue(gender?: string | null) {
   return "Không muốn trả lời";
 }
 
-/** Khảo sát mức hiểu trước/sau khi chơi 3 trò. Không cộng xu. */
+/** Khảo sát kiến thức trước/sau khi chơi (Google Form 4 trang). Không cộng xu. */
 function SurveyTab({ onDone }: { onDone: () => void }) {
   const { user } = useAuth();
   const displayName = user?.username ?? "";
@@ -382,25 +427,22 @@ function SurveyTab({ onDone }: { onDone: () => void }) {
   const [missing, setMissing] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
 
-  const items: { key: string; label: string; options: string[]; scale?: boolean; game?: string }[] = [
-    { key: "q1", label: "Nguyên tử khối – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Chạy Nguyên Tử Khối" },
-    { key: "q2", label: "Nguyên tử khối – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Chạy Nguyên Tử Khối" },
-    { key: "q3", label: "Rơi tự do – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Hứng Sầu Riêng" },
-    { key: "q4", label: "Rơi tự do – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Hứng Sầu Riêng" },
-    { key: "q5", label: "Phản xạ ánh sáng – Mức hiểu TRƯỚC khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Đấu Gương Thần" },
-    { key: "q6", label: "Phản xạ ánh sáng – Mức hiểu SAU khi chơi", options: ["1", "2", "3", "4", "5"], scale: true, game: "Chuột Đấu Gương Thần" },
-    { key: "q7", label: "Em hài lòng với các trò chơi STEAMaze ở mức nào?", options: ["1", "2", "3", "4", "5"], scale: true },
-    { key: "q8", label: "Em có muốn tiếp tục chơi / học trên STEAMaze không?", options: ["Có", "Chưa chắc", "Không"] },
+  const isAfter = answers[SURVEY_TIME_ENTRY] === TIME_AFTER;
+  const items: SurveyItem[] = [
+    { ...SURVEY_PART_A[0], section: `Phần A – Kiểm tra kiến thức · ${SURVEY_PART_A[0].section}` },
+    ...SURVEY_PART_A.slice(1),
+    SURVEY_TIME_ITEM,
+    ...(isAfter ? SURVEY_PART_AFTER : []),
   ];
 
-  const pick = (key: string, value: string) => {
-    setAnswers((prev) => ({ ...prev, [key]: value }));
-    setMissing((m) => m.filter((x) => x !== key));
+  const pick = (entry: string, value: string) => {
+    setAnswers((prev) => ({ ...prev, [entry]: value }));
+    setMissing((m) => m.filter((x) => x !== entry));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const notAnswered = items.filter((q) => !answers[q.key]).map((q) => q.key);
+    const notAnswered = items.filter((q) => !answers[q.entry]).map((q) => q.entry);
     if (notAnswered.length) {
       setMissing(notAnswered);
       toast.warning("Em còn câu bắt buộc chưa trả lời nhé!");
@@ -410,8 +452,11 @@ function SurveyTab({ onDone }: { onDone: () => void }) {
     const body = new URLSearchParams();
     body.append(SURVEY_NAME_ENTRY, displayName);
     body.append(SURVEY_GENDER_ENTRY, genderToFormValue(user?.gender));
-    items.forEach((q) => body.append(SURVEY_ENTRIES[q.key], answers[q.key]));
-    if (message.trim()) body.append(SURVEY_ENTRIES.q9, message.trim());
+    items.forEach((q) => body.append(q.entry, answers[q.entry]));
+    if (isAfter && message.trim()) body.append(SURVEY_MESSAGE_ENTRY, message.trim());
+    body.append("fvv", "1");
+    // Các trang đã đi qua: Đầu buổi gửi sau trang 2, Cuối buổi đi tiếp trang 3
+    body.append("pageHistory", isAfter ? "0,1,2,3" : "0,1,2");
 
     setSending(true);
     try {
@@ -429,56 +474,59 @@ function SurveyTab({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="ecm-panel ecm-form" onSubmit={handleSubmit} noValidate>
-      <p className="ecm-form__intro">Khảo sát sau khi chơi 🐹</p>
+      <p className="ecm-form__intro">Khảo sát trước/sau khi chơi 🐹</p>
       <p className="ecm-form__benefit">
-        Em hãy tự đánh giá mức hiểu <b>TRƯỚC</b> và <b>SAU</b> khi chơi 3 trò chơi (1 = chưa biết gì, 5 = rất hiểu).
+        Em làm phiếu này <b>2 lần</b>: đầu buổi (trước khi chơi) và cuối buổi (sau khi chơi) nhé.
       </p>
 
       <div className="ecm-q">
-        <label className="ecm-q__label" htmlFor="ecm-s-name">
-          Xin chào:
-        </label>
-        <input id="ecm-s-name" className="ecm-field__input ecm-field__input--locked" value={displayName} readOnly />
+        <p className="ecm-q__label">
+          Xin chào: <b>{displayName}</b>
+        </p>
       </div>
 
       {items.map((q) => {
-        const isMissing = missing.includes(q.key);
+        const isMissing = missing.includes(q.entry);
         return (
-          <fieldset key={q.key} id={`ecm-s-${q.key}`} className={`ecm-q${isMissing ? " ecm-q--missing" : ""}`}>
-            <legend className="ecm-q__label">
-              {q.label} <span className="ecm-q__req">*</span>
-              {q.game && <span className="ecm-q__hint">(trò {q.game})</span>}
-            </legend>
-            <div className={q.scale ? "ecm-q__scale" : "ecm-q__options"}>
-              {q.options.map((opt) => {
-                const checked = answers[q.key] === opt;
-                return (
-                  <label key={opt} className={`ecm-opt${checked ? " ecm-opt--on" : ""}${q.scale ? " ecm-opt--scale" : ""}`}>
-                    <input type="radio" name={`s-${q.key}`} value={opt} checked={checked} onChange={() => pick(q.key, opt)} />
-                    <span>{opt}</span>
-                  </label>
-                );
-              })}
-            </div>
-            {isMissing && <p className="ecm-q__error">Câu này bắt buộc</p>}
-          </fieldset>
+          <React.Fragment key={q.entry}>
+            {q.section && <h3 className="ecm-form__intro">{q.section}</h3>}
+            <fieldset id={`ecm-s-${q.entry}`} className={`ecm-q${isMissing ? " ecm-q--missing" : ""}`}>
+              <legend className="ecm-q__label">
+                {q.label} <span className="ecm-q__req">*</span>
+              </legend>
+              <div className={q.scale ? "ecm-q__scale" : "ecm-q__options"}>
+                {q.options.map((opt) => {
+                  const checked = answers[q.entry] === opt;
+                  return (
+                    <label key={opt} className={`ecm-opt${checked ? " ecm-opt--on" : ""}${q.scale ? " ecm-opt--scale" : ""}`}>
+                      <input type="radio" name={`s-${q.entry}`} value={opt} checked={checked} onChange={() => pick(q.entry, opt)} />
+                      <span>{opt}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {isMissing && <p className="ecm-q__error">Câu này bắt buộc</p>}
+            </fieldset>
+          </React.Fragment>
         );
       })}
 
-      <div className="ecm-q">
-        <label className="ecm-q__label" htmlFor="ecm-s-msg">
-          Sau khi chơi, em học được điều gì? Em thấy mình thay đổi thế nào?
-        </label>
-        <textarea
-          id="ecm-s-msg"
-          className="ecm-field__input ecm-field__textarea"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          maxLength={1000}
-          rows={3}
-          placeholder="Viết cảm nhận của em nhé..."
-        />
-      </div>
+      {isAfter && (
+        <div className="ecm-q">
+          <label className="ecm-q__label" htmlFor="ecm-s-msg">
+            Sau khi chơi, em học được điều gì? Em thấy mình thay đổi thế nào?
+          </label>
+          <textarea
+            id="ecm-s-msg"
+            className="ecm-field__input ecm-field__textarea"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder="Viết cảm nhận của em nhé..."
+          />
+        </div>
+      )}
 
       <div className="ecm__actions">
         <button type="submit" className="ecm-btn ecm-btn--gold" disabled={sending}>
